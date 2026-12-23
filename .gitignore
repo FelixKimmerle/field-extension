@@ -1,4 +1,5 @@
-/nob
 /build/
-compile_commands.json
+/nobcpp
+/nobcpp.exe
+/compile_commands.json
 /.cache/

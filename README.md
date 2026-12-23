@@ -59,7 +59,7 @@ Notes:
 [Eigen](https://eigen.tuxfamily.org) scalars. With it you can solve linear systems and
 invert matrices over F_p, F9, GF(q) or ℚ, like the exercises in the lecture, without doing
 Gauss elimination by hand. It needs Eigen 3.4 or newer (tested with 3.4 and 5.0.1); the
-CMake build downloads Eigen for you (see [Build](#build)).
+build downloads Eigen for you (see [Build](#build)).
 
 ```cpp
 #include <fields/eigen.hpp>
@@ -142,37 +142,41 @@ make no sense, and the adapter's `sqrt` throws `std::domain_error`.
 - **Printing:** Eigen's `operator<<` works, but it counts bytes, so columns with names
   like `ι` are misaligned. Use `print_matrix`.
 
-### Using it in your own CMake project
+### Using it in your own project
 
-```cmake
-add_subdirectory(field-extension)   # or FetchContent this repository
-target_link_libraries(my_app PRIVATE fields Eigen3::Eigen)
+The library is header only: put `include/` on your include path. `fields/eigen.hpp` also needs
+Eigen 5 there. With [nobcpp](https://github.com/FelixKimmerle/nobcpp):
+
+```cpp
+auto fields_src = b.fetch("fields", {.git = "https://github.com/FelixKimmerle/field-extension", .ref = "main"});
+auto eigen_src = b.fetch("eigen", {.git = "https://gitlab.com/libeigen/eigen", .ref = "5.0.1"});
+app->link(b.header_lib("fields", *fields_src / "include"));
+app->link(b.header_lib("eigen", eigen_src->dir(), /*system=*/true));   // only for fields/eigen.hpp
 ```
-
-`Eigen3::Eigen` exists when `FIELDS_WITH_EIGEN` is `ON` (the default). If your project
-already provides Eigen, set `-DFIELDS_WITH_EIGEN=OFF` and link your own Eigen target.
 
 ## Build
 
+The build system is nobcpp, a single header in this repository. The first command is only
+needed once, `nobcpp` rebuilds itself afterwards:
+
 ```sh
-cmake -S . -B build
-cmake --build build
-./build/tests
-./build/demo
+c++ -std=c++20 -o nobcpp nobcpp.cpp
+./nobcpp
+./nobcpp run tests
+./nobcpp run demo
 ```
 
-Eigen 5.0.1 is downloaded with CMake's FetchContent when you configure. It is controlled
-by the option `FIELDS_WITH_EIGEN` (default `ON`) and builds two more targets:
+Eigen 5.0.1 is downloaded with git by the first build. Two more programs use it:
 
 ```sh
-./build/eigen_tests
-./build/linear_algebra   # worked examples over F9, F5, ℚ, GF(256)
+./nobcpp run eigen_tests
+./nobcpp release run linear_algebra   # worked examples over F9, F5, ℚ, GF(256)
 ```
 
 To build without Eigen (nothing is downloaded, and `eigen.hpp` can't be used):
 
 ```sh
-cmake -S . -B build -DFIELDS_WITH_EIGEN=OFF
+./nobcpp --no-eigen
 ```
 
 The rest of the library has no dependencies. It needs a C++20 compiler and is tested with
